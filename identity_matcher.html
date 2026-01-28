@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hero Identity Matcher (Debug Mode)</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background: #121212;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: #1e1e1e;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .card img {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 4px;
+            border: 2px solid #ffd700;
+        }
+
+        select {
+            background: #333;
+            color: #fff;
+            padding: 5px;
+            width: 100%;
+            margin-top: 10px;
+            border: 1px solid #444;
+        }
+
+        #output {
+            margin-top: 30px;
+            background: #222;
+            padding: 20px;
+            width: 100%;
+            min-height: 100px;
+            font-family: monospace;
+            color: #0f0;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #ffd700;
+            color: #000;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Hero Identity Matcher</h1>
+    <p>Please select the correct Hero for each uploaded image.</p>
+    <div id="grid" class="grid"></div>
+    <button onclick="generateMap()">Generate Mapping JSON</button>
+    <br><br>
+    <label>Output JSON:</label>
+    <textarea id="output" readonly placeholder="JSON Mapping will appear here..."></textarea>
+
+    <script>
+        window.onerror = function (msg, url, line) {
+            alert("Javascript Error:\n" + msg + "\nLine: " + line);
+        };
+
+        const HEROES = [
+            "Adam Warlock", "Black Panther", "Captain America", "Doctor Strange", "Groot",
+            "Hela", "Hulk", "Iron Man", "Loki", "Luna Snow",
+            "Magik", "Magneto", "Mantis", "Namor", "Peni Parker",
+            "Punisher", "Rocket Raccoon", "Scarlet Witch", "Spider-Man", "Star-Lord",
+            "Storm", "Thor", "Venom", "Winter Soldier", "Wolverine",
+            "Jeff the Land Shark", "Iron Fist",
+            "The Thing", "Black Widow", "Daredevil", "Ultron", "Blade", "Gambit",
+            "Cloak & Dagger", "Angela", "Phoenix", "Moon Knight", "Human Torch", "Mister Fantastic",
+            "Invisible Woman", "Ghost Rider", "Psylocke", "Squirrel Girl", "Emma Frost", "Hawkeye"
+        ].sort();
+
+        const FILES = [
+            "assets_uploaded/uploaded_image_0_1769011233475.png",
+            "assets_uploaded/uploaded_image_0_1769011249605.png",
+            "assets_uploaded/uploaded_image_0_1769011267104.png",
+            "assets_uploaded/uploaded_image_0_1769011303506.png",
+            "assets_uploaded/uploaded_image_0_1769011337834.png",
+            "assets_uploaded/uploaded_image_0_1769011368980.png",
+            "assets_uploaded/uploaded_image_0_1769011391498.png",
+            "assets_uploaded/uploaded_image_0_1769011405512.png",
+            "assets_uploaded/uploaded_image_0_1769011419011.png",
+            "assets_uploaded/uploaded_image_1_1769011233475.png",
+            "assets_uploaded/uploaded_image_1_1769011249605.png",
+            "assets_uploaded/uploaded_image_1_1769011267104.png",
+            "assets_uploaded/uploaded_image_1_1769011303506.png",
+            "assets_uploaded/uploaded_image_1_1769011337834.png",
+            "assets_uploaded/uploaded_image_1_1769011368980.png",
+            "assets_uploaded/uploaded_image_1_1769011391498.png",
+            "assets_uploaded/uploaded_image_1_1769011405512.png",
+            "assets_uploaded/uploaded_image_1_1769011419011.png",
+            "assets_uploaded/uploaded_image_2_1769011233475.png",
+            "assets_uploaded/uploaded_image_2_1769011249605.png",
+            "assets_uploaded/uploaded_image_2_1769011267104.png",
+            "assets_uploaded/uploaded_image_2_1769011303506.png",
+            "assets_uploaded/uploaded_image_2_1769011337834.png",
+            "assets_uploaded/uploaded_image_2_1769011368980.png",
+            "assets_uploaded/uploaded_image_2_1769011391498.png",
+            "assets_uploaded/uploaded_image_2_1769011405512.png",
+            "assets_uploaded/uploaded_image_2_1769011419011.png",
+            "assets_uploaded/uploaded_image_3_1769011233475.png",
+            "assets_uploaded/uploaded_image_3_1769011249605.png",
+            "assets_uploaded/uploaded_image_3_1769011267104.png",
+            "assets_uploaded/uploaded_image_3_1769011303506.png",
+            "assets_uploaded/uploaded_image_3_1769011337834.png",
+            "assets_uploaded/uploaded_image_3_1769011368980.png",
+            "assets_uploaded/uploaded_image_3_1769011391498.png",
+            "assets_uploaded/uploaded_image_3_1769011405512.png",
+            "assets_uploaded/uploaded_image_3_1769011419011.png",
+            "assets_uploaded/uploaded_image_4_1769011233475.png",
+            "assets_uploaded/uploaded_image_4_1769011249605.png",
+            "assets_uploaded/uploaded_image_4_1769011267104.png",
+            "assets_uploaded/uploaded_image_4_1769011303506.png",
+            "assets_uploaded/uploaded_image_4_1769011337834.png",
+            "assets_uploaded/uploaded_image_4_1769011368980.png",
+            "assets_uploaded/uploaded_image_4_1769011391498.png",
+            "assets_uploaded/uploaded_image_4_1769011405512.png"
+        ];
+
+        const grid = document.getElementById('grid');
+
+        function init() {
+            if (!FILES.length) { alert("Error: No files loaded."); return; }
+
+            FILES.forEach((file, idx) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+
+                const img = document.createElement('img');
+                img.src = file;
+
+                const select = document.createElement('select');
+                const defaultOption = document.createElement('option');
+                defaultOption.text = "-- Select Hero --";
+                defaultOption.value = "";
+                select.appendChild(defaultOption);
+
+                HEROES.forEach(hero => {
+                    const opt = document.createElement('option');
+                    opt.value = hero;
+                    opt.text = hero;
+                    select.appendChild(opt);
+                });
+
+                select.id = `select-${idx}`;
+                select.dataset.file = file;
+
+                card.appendChild(img);
+                card.appendChild(select);
+                grid.appendChild(card);
+            });
+        }
+
+        function generateMap() {
+            try {
+                const mapping = {};
+                const selects = document.querySelectorAll('select');
+                let count = 0;
+                let missing = false;
+
+                if (selects.length === 0) {
+                    alert("No selections found. Did the page load correctly?");
+                    return;
+                }
+
+                selects.forEach(sel => {
+                    if (sel.value) {
+                        mapping[sel.dataset.file] = sel.value;
+                        count++;
+                    } else {
+                        missing = true;
+                    }
+                });
+
+                const json = JSON.stringify(mapping, null, 4);
+                const out = document.getElementById('output');
+                out.value = json;
+
+                if (missing) {
+                    alert(`Generated JSON for ${count} heroes.\nWARNING: Some images were skipped because no hero was selected.`);
+                } else {
+                    alert(`Success! JSON generated for ALL ${count} heroes.\nPlease copy the text from the box below.`);
+                }
+
+                out.select(); // Auto-select text
+
+            } catch (e) {
+                alert("Error: " + e.message);
+            }
+        }
+
+        // Auto-run
+        setTimeout(init, 100);
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Slicer Tool</title>
+    <style>
+        body {
+            background: #333;
+            color: white;
+        }
+
+        .sheet-container {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 50px;
+            border: 1px solid red;
+        }
+
+        .grid-cell {
+            position: absolute;
+            border: 1px solid rgba(0, 255, 0, 0.5);
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        img {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Sprite Slicer</h1>
+    <div id="output">Processing...</div>
+    <div id="visuals"></div>
+
+    <script>
+        // Config based on inspection
+        const CONFIG = [
+            { file: 'avatars_1.png', cols: 4, rows: 3 },
+            { file: 'avatars_2.png', cols: 4, rows: 4 },
+            { file: 'avatars_3.png', cols: 4, rows: 4 }
+        ];
+
+        const ASSETS_PATH = './assets/';
+        const heroData = [];
+
+        async function processImages() {
+            const visuals = document.getElementById('visuals');
+
+            for (const cfg of CONFIG) {
+                await new Promise((resolve) => {
+                    const img = new Image();
+                    img.src = ASSETS_PATH + cfg.file;
+                    img.onload = () => {
+                        const cellW = img.naturalWidth / cfg.cols;
+                        const cellH = img.naturalHeight / cfg.rows;
+
+                        const container = document.createElement('div');
+                        container.className = 'sheet-container';
+                        container.appendChild(img.cloneNode());
+                        visuals.appendChild(container);
+
+                        for (let r = 0; r < cfg.rows; r++) {
+                            for (let c = 0; c < cfg.cols; c++) {
+                                // Skip empty cells if any (simple grid for now)
+                                // In the 1st image (avatars_1), row 3 only has 2 items? 
+                                // Let's assume full grid and filter later or let user pick.
+
+                                const x = c * cellW;
+                                const y = r * cellH;
+
+                                const id = `${cfg.file.split('.')[0]}_r${r}_c${c}`;
+
+                                heroData.push({
+                                    id: id,
+                                    sheet: cfg.file,
+                                    x: x,
+                                    y: y,
+                                    width: cellW,
+                                    height: cellH
+                                });
+
+                                // Viz
+                                const cell = document.createElement('div');
+                                cell.className = 'grid-cell';
+                                cell.style.left = x + 'px';
+                                cell.style.top = y + 'px';
+                                cell.style.width = cellW + 'px';
+                                cell.style.height = cellH + 'px';
+                                cell.textContent = id;
+                                container.appendChild(cell);
+                            }
+                        }
+                        resolve();
+                    };
+                    img.onerror = () => {
+                        console.error('Failed to load ' + cfg.file);
+                        resolve();
+                    }
+                });
+            }
+
+            const jsonOutput = JSON.stringify(heroData, null, 2);
+            document.getElementById('output').textContent = jsonOutput;
+            console.log("JSON_READY");
+        }
+
+        processImages();
+    </script>
+</body>
+
+</html>
